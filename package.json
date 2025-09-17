@@ -1,0 +1,21 @@
+{
+  "name": "kiddiepool",
+  "private": true,
+  "scripts": {
+    "circom:compile": "mkdir -p ./build/pool && circom circuits/pool.circom --r1cs --wasm --sym -o ./build/pool",
+    "ptau:new": "snarkjs powersoftau new bn128 20 build/pot20_0000.ptau",
+    "ptau:contribute": "snarkjs powersoftau contribute build/pot20_0000.ptau build/pot20_0001.ptau --name='contrib 1' -v",
+    "ptau:final": "snarkjs powersoftau prepare phase2 build/pot20_0001.ptau build/pot20_final.ptau",
+    "zkey:setup": "snarkjs groth16 setup build/pool/pool.r1cs build/pot20_final.ptau build/pool/pool_0000.zkey",
+    "zkey:contribute": "snarkjs zkey contribute build/pool/pool_0000.zkey build/pool/pool_final.zkey --name='zkey contrib 1' -v",
+    "zkey:vk": "snarkjs zkey export verificationkey build/pool/pool_final.zkey build/pool/verification_key.json",
+    "witness": "node build/pool/pool_js/generate_witness.js build/pool/pool_js/pool.wasm circuits/inputs.example.json build/pool/witness.wtns",
+    "prove": "snarkjs groth16 prove build/pool/pool_final.zkey build/pool/witness.wtns build/pool/proof.json build/pool/public.json",
+    "verify": "snarkjs groth16 verify build/pool/verification_key.json build/pool/public.json build/pool/proof.json",
+    "verifier:sol": "mkdir -p contracts && snarkjs zkey export verifier build/pool/pool_final.zkey contracts/Verifier.sol",
+    "artifacts:web": "mkdir -p apps/web/public && cp build/pool/pool_js/pool.wasm apps/web/public/pool.wasm && cp build/pool/pool_final.zkey apps/web/public/pool_final.zkey && cp build/pool/verification_key.json apps/web/public/verification_key.json",
+    "ptau:all": "npm run ptau:new && npm run ptau:contribute && npm run ptau:final",
+    "setup:all": "npm run circom:compile && npm run ptau:all && npm run zkey:setup && npm run zkey:contribute && npm run zkey:vk && npm run verifier:sol && npm run artifacts:web",
+    "prove:all": "npm run witness && npm run prove && npm run verify"
+  }
+}
